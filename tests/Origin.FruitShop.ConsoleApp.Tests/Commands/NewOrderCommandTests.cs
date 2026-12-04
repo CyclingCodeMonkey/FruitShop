@@ -8,7 +8,7 @@ public sealed class NewOrderCommandTests
     public async Task ExecuteAsync_HappyPathOrder_PrintsItemisedReceipt()
     {
         // Arrange
-        string[] input = ["1", "1", "1.5", "2", "6", "3", "2.5", "done", "4"];
+        string[] input = ["1", "1", "1.5", "2", "6", "3", "2.5", "done", "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);
@@ -25,7 +25,7 @@ public sealed class NewOrderCommandTests
     public async Task ExecuteAsync_PriceList_ShowsTodaysPriceAndUnit()
     {
         // Arrange
-        string[] input = ["1", "cancel", "4"];
+        string[] input = ["1", "cancel", "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);
@@ -38,7 +38,7 @@ public sealed class NewOrderCommandTests
     public async Task ExecuteAsync_InvalidInput_RepromptsAndCompletesOrder()
     {
         // Arrange
-        string[] input = ["1", "abc", "9", "2", "1.5", "-1", "1,5", "6", "done", "4"];
+        string[] input = ["1", "abc", "9", "2", "1.5", "-1", "1,5", "6", "done", "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);
@@ -53,7 +53,7 @@ public sealed class NewOrderCommandTests
     public async Task ExecuteAsync_SameFruitTwice_MergesIntoOneLine()
     {
         // Arrange
-        string[] input = ["1", "3", "1", "3", "1", "done", "4"];
+        string[] input = ["1", "3", "1", "3", "1", "done", "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);
@@ -67,7 +67,7 @@ public sealed class NewOrderCommandTests
     public async Task ExecuteAsync_CancelAtFruitPrompt_AbandonsOrderWithoutReceipt()
     {
         // Arrange
-        string[] input = ["1", "1", "1.5", "cancel", "4"];
+        string[] input = ["1", "1", "1.5", "cancel", "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);
@@ -81,7 +81,7 @@ public sealed class NewOrderCommandTests
     public async Task ExecuteAsync_CancelAtQuantityPrompt_AbandonsOrder()
     {
         // Arrange
-        string[] input = ["1", "1", "cancel", "4"];
+        string[] input = ["1", "1", "cancel", "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);
@@ -94,7 +94,7 @@ public sealed class NewOrderCommandTests
     public async Task ExecuteAsync_DoneWithNoLines_PrintsZeroTotal()
     {
         // Arrange
-        string[] input = ["1", "done", "4"];
+        string[] input = ["1", "done", "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);
@@ -111,7 +111,7 @@ public sealed class NewOrderCommandTests
         var beforeTrading = new DateTimeOffset(2025, 6, 1, 0, 0, 0, TimeSpan.Zero);
 
         // Act
-        var io = await ConsoleTestApp.RunAtAsync(beforeTrading, "1", "done", "4");
+        var io = await ConsoleTestApp.RunAtAsync(beforeTrading, "1", "done", "5");
 
         // Assert
         Assert.DoesNotContain("Banana,", io.Output, StringComparison.Ordinal);

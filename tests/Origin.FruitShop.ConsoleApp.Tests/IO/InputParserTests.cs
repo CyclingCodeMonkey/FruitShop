@@ -181,6 +181,47 @@ public sealed class InputParserTests
         Assert.False(parsed);
     }
 
+    [Theory]
+    [InlineData("2", true)]
+    [InlineData("0.01", true)]
+    [InlineData("0", false)]
+    [InlineData("-1", false)]
+    [InlineData("1.001", false)]
+    [InlineData("two", false)]
+    public void TryParseDiscountQuantity_Input_AcceptsPositiveValuesToTwoPlaces(string input, bool expected)
+    {
+        // Arrange
+        var typed = input;
+
+        // Act
+        var parsed = InputParser.TryParseDiscountQuantity(typed, out _);
+
+        // Assert
+        Assert.Equal(expected, parsed);
+    }
+
+    [Theory]
+    [InlineData("10", true)]
+    [InlineData("10%", true)]
+    [InlineData("100", true)]
+    [InlineData("0.01", true)]
+    [InlineData("0", false)]
+    [InlineData("100.01", false)]
+    [InlineData("10.005", false)]
+    [InlineData("-5", false)]
+    [InlineData("%", false)]
+    public void TryParsePercentage_Input_AcceptsAboveZeroUpToOneHundred(string input, bool expected)
+    {
+        // Arrange
+        var typed = input;
+
+        // Act
+        var parsed = InputParser.TryParsePercentage(typed, out _);
+
+        // Assert
+        Assert.Equal(expected, parsed);
+    }
+
     [Fact]
     public void TryParsePrice_OneCent_IsAccepted()
     {

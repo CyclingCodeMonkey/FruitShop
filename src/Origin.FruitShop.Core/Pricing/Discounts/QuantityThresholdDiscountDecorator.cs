@@ -9,8 +9,6 @@ namespace Origin.FruitShop.Core.Pricing.Discounts;
 /// </summary>
 internal sealed class QuantityThresholdDiscountDecorator : PricingStrategyDecorator
 {
-    private const decimal MaximumPercentage = 100m;
-
     private readonly DiscountRuleDefinition _rule;
 
     public QuantityThresholdDiscountDecorator(IPricingStrategy inner, DiscountRuleDefinition rule)
@@ -19,7 +17,7 @@ internal sealed class QuantityThresholdDiscountDecorator : PricingStrategyDecora
         ArgumentNullException.ThrowIfNull(rule);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rule.Threshold);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rule.PercentageOff);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(rule.PercentageOff, MaximumPercentage);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(rule.PercentageOff, DiscountRuleDefinition.MaximumPercentageOff);
 
         if (rule.Type != DiscountType.QuantityThreshold)
         {

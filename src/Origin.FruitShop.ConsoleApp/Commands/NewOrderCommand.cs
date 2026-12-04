@@ -39,7 +39,7 @@ internal sealed class NewOrderCommand(
 
     private async Task<IReadOnlyList<FruitOnSale>> LoadFruitOnSaleAsync(DateOnly pricingDate, CancellationToken cancellationToken)
     {
-        var fruit = await fruitRepository.GetAllAsync(cancellationToken);
+        var fruit = await fruitRepository.GetAllForDisplayAsync(cancellationToken);
         var schedules = await priceReader.GetSchedulesAsync(fruit.Select(item => item.Id), cancellationToken);
         var onSale = new List<FruitOnSale>();
 

@@ -42,23 +42,19 @@ internal sealed class ChangePriceCommand(
             return null;
         }
 
-        var price = await io.PromptAsync<decimal>(
-            "New price in AUD",
-            InputParser.TryParsePrice,
-            "Please enter a price of zero or more in whole cents, for example 3.99.",
-            cancellationToken);
+        var price = await PricePrompts.PromptForPriceAsync(io, "New price in AUD", cancellationToken);
         if (price.IsCancelled)
         {
             return null;
         }
 
-        var method = await PromptForPricingMethodAsync(cancellationToken);
+        var method = await PricePrompts.PromptForPricingMethodAsync(io, cancellationToken);
         if (method.IsCancelled)
         {
             return null;
         }
 
-        var from = await PromptForStartDateAsync(cancellationToken);
+        var from = await PricePrompts.PromptForStartDateAsync(io, calendar.GetPricingDate(), cancellationToken);
         if (from.IsCancelled)
         {
             return null;
@@ -85,42 +81,6 @@ internal sealed class ChangePriceCommand(
             : new PriceChangeRequest(fruit.Value.Name, price.Value, method.Value, from.Value, until.Value, reason.Value);
     }
 
-    private async Task<PromptResult<PricingMethod>> PromptForPricingMethodAsync(CancellationToken cancellationToken)
-    {
-        var methods = Enum.GetValues<PricingMethod>();
-
-        for (var index = 0; index < methods.Length; index++)
-        {
-            await io.WriteLineAsync($"{index + 1}. {PricingMethodText.For(methods[index]).PriceUnit}", cancellationToken);
-        }
-
-        return await io.PromptAsync(
-            "Pricing method number",
-            (string input, out PricingMethod method) =>
-            {
-                var found = InputParser.TryParseChoice(input, methods.Length, out var index);
-                method = found ? methods[index] : default;
-                return found;
-            },
-            "Please enter one of the numbers listed.",
-            cancellationToken);
-    }
-
-    private Task<PromptResult<DateOnly>> PromptForStartDateAsync(CancellationToken cancellationToken)
-    {
-        var today = calendar.GetPricingDate();
-
-        return io.PromptAsync(
-            $"Effective from (d/m/yyyy, Enter for today {DisplayFormats.ShortDate(today)})",
-            (string input, out DateOnly value) =>
-            {
-                value = today;
-                return input.Length == 0 || (InputParser.TryParseDate(input, out value) && value >= today);
-            },
-            "Please enter a date of today or later as d/m/yyyy.",
-            cancellationToken);
-    }
-
     private Task<PromptResult<DateOnly?>> PromptForEndDateAsync(DateOnly from, CancellationToken cancellationToken) =>
         io.PromptAsync(
             "Ends on, exclusive (d/m/yyyy, Enter for no end date)",
@@ -140,15 +100,7 @@ internal sealed class ChangePriceCommand(
 
         await io.WriteLineAsync($"{request.FruitName}: {price} from {from}{until} ({request.Reason})", cancellationToken);
 
-        var answer = await io.PromptAsync(
-            "Save this change? (y/n)",
-            (string input, out bool confirmed) =>
-            {
-                confirmed = ConsoleKeywords.Matches(input, ConsoleKeywords.Yes);
-                return confirmed || ConsoleKeywords.Matches(input, ConsoleKeywords.No);
-            },
-            "Please answer y or n.",
-            cancellationToken);
+        var answer = await io.PromptYesNoAsync("Save this change?", cancellationToken);
 
         return !answer.IsCancelled && answer.Value;
     }

@@ -12,7 +12,7 @@ public sealed class ChangePriceCommandTests
         [
             "2", "2", "3.99", "1", "", "", "Storm warning", "y",
             "1", "2", "1.5", "done",
-            "4",
+            "5",
         ];
 
         // Act
@@ -34,7 +34,7 @@ public sealed class ChangePriceCommandTests
             "1/12/2026", "10/12/2026",
             "5/12/2026", "20/12/2026",
             "", "Season launch", "maybe", "y",
-            "4",
+            "5",
         ];
 
         // Act
@@ -58,7 +58,7 @@ public sealed class ChangePriceCommandTests
         [
             "2", "3", "0", "1", "", "", "Giveaway", "y",
             "1", "3", "2.5", "done",
-            "4",
+            "5",
         ];
 
         // Act
@@ -73,7 +73,7 @@ public sealed class ChangePriceCommandTests
     public async Task ExecuteAsync_NotConfirmed_DoesNotSave()
     {
         // Arrange
-        string[] input = ["2", "1", "4.00", "1", "", "", "Trial", "n", "3", "1", "4"];
+        string[] input = ["2", "1", "4.00", "1", "", "", "Trial", "n", "3", "1", "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);
@@ -111,7 +111,7 @@ public sealed class ChangePriceCommandTests
         [
             "2", "1", "2.50", "1", "", "", "First", "y",
             "2", "1", "2.75", "1", "", "", "Second", "y",
-            "4",
+            "5",
         ];
 
         // Act

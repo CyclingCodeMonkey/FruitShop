@@ -5,7 +5,7 @@ namespace Origin.FruitShop.ConsoleApp.Commands;
 /// <summary>Leaves the application.</summary>
 internal sealed class QuitCommand(IConsoleIo io, MenuSession session) : IMenuCommand
 {
-    public string Key => "4";
+    public string Key => "5";
 
     public string Description => "Quit";
 

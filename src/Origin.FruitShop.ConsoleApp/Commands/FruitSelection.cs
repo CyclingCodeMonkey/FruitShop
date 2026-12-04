@@ -11,7 +11,7 @@ internal static class FruitSelection
         IFruitRepository repository,
         CancellationToken cancellationToken)
     {
-        var fruit = await repository.GetAllAsync(cancellationToken);
+        var fruit = await repository.GetAllForDisplayAsync(cancellationToken);
 
         for (var index = 0; index < fruit.Count; index++)
         {

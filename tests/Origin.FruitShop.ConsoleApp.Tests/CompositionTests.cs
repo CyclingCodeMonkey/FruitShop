@@ -23,6 +23,8 @@ public sealed class CompositionTests
         typeof(IPriceHistoryFormatter),
         typeof(IOrderPricingService),
         typeof(IPriceAdministrationService),
+        typeof(IFruitAdministrationService),
+        typeof(IFruitWriter),
         typeof(IPricingStrategyFactory),
         typeof(IPricingCalendar),
         typeof(IFruitRepository),
@@ -56,7 +58,7 @@ public sealed class CompositionTests
 
         // Assert
         Assert.Equal(
-            [typeof(NewOrderCommand), typeof(ChangePriceCommand), typeof(ViewPriceHistoryCommand), typeof(QuitCommand)],
+            [typeof(NewOrderCommand), typeof(ChangePriceCommand), typeof(ViewPriceHistoryCommand), typeof(AddFruitCommand), typeof(QuitCommand)],
             commands.OrderBy(command => command.Key, StringComparer.Ordinal).Select(command => command.GetType()));
     }
 
@@ -72,6 +74,20 @@ public sealed class CompositionTests
 
         // Assert
         Assert.Same(reader, writer);
+    }
+
+    [Fact]
+    public void CreateBuilder_FruitRepositoryAndWriter_ShareOneStore()
+    {
+        // Arrange
+        using var host = FruitShopHost.CreateBuilder([]).Build();
+
+        // Act
+        var repository = host.Services.GetRequiredService<IFruitRepository>();
+        var writer = host.Services.GetRequiredService<IFruitWriter>();
+
+        // Assert
+        Assert.Same(repository, writer);
     }
 
     [Fact]

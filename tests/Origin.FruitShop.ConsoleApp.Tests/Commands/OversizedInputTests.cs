@@ -13,7 +13,7 @@ public sealed class OversizedInputTests
     public async Task NewOrder_QuantityLargerThanADouble_RepromptsAndCompletesOrder()
     {
         // Arrange
-        string[] input = ["1", "1", _beyondDouble, "1.5", "done", "4"];
+        string[] input = ["1", "1", _beyondDouble, "1.5", "done", "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);
@@ -27,7 +27,7 @@ public sealed class OversizedInputTests
     public async Task NewOrder_QuantityTooLargeToPrice_ShowsFriendlyMessageAndKeepsRunning()
     {
         // Arrange
-        string[] input = ["1", "3", LargestDecimal, "done", "4"];
+        string[] input = ["1", "3", LargestDecimal, "done", "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);
@@ -41,7 +41,7 @@ public sealed class OversizedInputTests
     public async Task NewOrder_MergedQuantityTooLarge_ShowsFriendlyMessageAndKeepsRunning()
     {
         // Arrange
-        string[] input = ["1", "1", LargestDecimal, "1", LargestDecimal, "4"];
+        string[] input = ["1", "1", LargestDecimal, "1", LargestDecimal, "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);
@@ -55,7 +55,7 @@ public sealed class OversizedInputTests
     public async Task ChangePrice_PriceLargerThanADouble_Reprompts()
     {
         // Arrange
-        string[] input = ["2", "1", _beyondDouble, "cancel", "4"];
+        string[] input = ["2", "1", _beyondDouble, "cancel", "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);
@@ -69,7 +69,7 @@ public sealed class OversizedInputTests
     public async Task NewOrder_AfterEnormousPriceIsSaved_ShowsFriendlyMessageAndKeepsRunning()
     {
         // Arrange
-        string[] input = ["2", "1", LargestDecimal, "1", "", "", "Typing error", "y", "1", "1", "2", "done", "4"];
+        string[] input = ["2", "1", LargestDecimal, "1", "", "", "Typing error", "y", "1", "1", "2", "done", "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);
@@ -83,7 +83,7 @@ public sealed class OversizedInputTests
     public async Task MainMenu_OptionLargerThanADouble_IsReportedAsUnknown()
     {
         // Arrange
-        string[] input = [_beyondDouble, "4"];
+        string[] input = [_beyondDouble, "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);

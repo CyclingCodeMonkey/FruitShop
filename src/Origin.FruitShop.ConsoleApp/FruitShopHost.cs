@@ -47,6 +47,7 @@ internal static class FruitShopHost
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IMenuCommand, NewOrderCommand>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IMenuCommand, ChangePriceCommand>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IMenuCommand, ViewPriceHistoryCommand>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IMenuCommand, AddFruitCommand>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IMenuCommand, QuitCommand>());
 
         services.TryAddSingleton<MenuSession>();

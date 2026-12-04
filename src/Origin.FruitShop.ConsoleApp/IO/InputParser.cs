@@ -1,4 +1,5 @@
 using System.Globalization;
+using Origin.FruitShop.Core.Catalogue;
 using Origin.FruitShop.Core.Common;
 
 namespace Origin.FruitShop.ConsoleApp.IO;
@@ -25,6 +26,17 @@ internal static class InputParser
 
     public static bool TryParseQuantity(string input, bool wholeNumbersOnly, out decimal value) =>
         TryParsePositiveDecimal(input, out value) && (!wholeNumbersOnly || value == decimal.Truncate(value));
+
+    public static bool TryParseDiscountQuantity(string input, out decimal value) =>
+        TryParsePositiveDecimal(input, out value) && HasDiscountPrecision(value);
+
+    public static bool TryParsePercentage(string input, out decimal value) =>
+        TryParsePositiveDecimal(input.TrimEnd('%'), out value)
+            && value <= DiscountRuleDefinition.MaximumPercentageOff
+            && HasDiscountPrecision(value);
+
+    private static bool HasDiscountPrecision(decimal value) =>
+        decimal.Round(value, DiscountRuleDefinition.MaximumDecimalPlaces) == value;
 
     public static bool TryParseDate(string input, out DateOnly value) =>
         DateOnly.TryParseExact(input, _dateFormats, _culture, DateTimeStyles.None, out value);

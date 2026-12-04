@@ -24,7 +24,7 @@ public sealed class MainMenuTests
     public async Task RunAsync_Quit_StopsWithoutReadingFurtherInput()
     {
         // Arrange
-        string[] input = ["4", "1"];
+        string[] input = ["5", "1"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);

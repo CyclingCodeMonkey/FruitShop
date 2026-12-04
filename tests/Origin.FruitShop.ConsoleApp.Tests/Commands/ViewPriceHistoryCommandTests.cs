@@ -8,7 +8,7 @@ public sealed class ViewPriceHistoryCommandTests
     public async Task ExecuteAsync_SeededFruit_ShowsBaselineMarkedAsCurrent()
     {
         // Arrange
-        string[] input = ["3", "2", "4"];
+        string[] input = ["3", "2", "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);
@@ -23,7 +23,7 @@ public sealed class ViewPriceHistoryCommandTests
     public async Task ExecuteAsync_Cancel_ReturnsToMenuWithoutHistory()
     {
         // Arrange
-        string[] input = ["3", "cancel", "4"];
+        string[] input = ["3", "cancel", "5"];
 
         // Act
         var io = await ConsoleTestApp.RunAsync(input);

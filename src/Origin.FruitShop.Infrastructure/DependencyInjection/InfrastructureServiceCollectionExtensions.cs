@@ -11,7 +11,7 @@ public static class InfrastructureServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the in-memory catalogue and price history, seeded from <see cref="SeedData"/>.
-    /// The stores are singletons because they hold the data for the life of the process; the single price store
+    /// The stores are singletons because they hold the data for the life of the process; each single store
     /// instance is exposed as both the reader and the writer.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -19,7 +19,9 @@ public static class InfrastructureServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.TryAddSingleton<IFruitRepository>(_ => new InMemoryFruitRepository(SeedData.Fruit));
+        services.TryAddSingleton(_ => new InMemoryFruitRepository(SeedData.Fruit));
+        services.TryAddSingleton<IFruitRepository>(provider => provider.GetRequiredService<InMemoryFruitRepository>());
+        services.TryAddSingleton<IFruitWriter>(provider => provider.GetRequiredService<InMemoryFruitRepository>());
         services.TryAddSingleton(_ => new InMemoryFruitPriceStore(SeedData.Prices));
         services.TryAddSingleton<IFruitPriceReader>(provider => provider.GetRequiredService<InMemoryFruitPriceStore>());
         services.TryAddSingleton<IFruitPriceWriter>(provider => provider.GetRequiredService<InMemoryFruitPriceStore>());

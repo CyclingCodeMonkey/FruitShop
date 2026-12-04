@@ -39,10 +39,12 @@ public static class CoreServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBasePricingStrategyProvider, PerKgPricingStrategyProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBasePricingStrategyProvider, PerItemPricingStrategyProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IDiscountDecoratorProvider, QuantityThresholdDiscountDecoratorProvider>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IDiscountDecoratorProvider, MultiBuyDiscountDecoratorProvider>());
 
         services.TryAddSingleton<IPricingStrategyFactory, PricingStrategyFactory>();
         services.TryAddSingleton<IOrderPricingService, OrderPricingService>();
         services.TryAddSingleton<IPriceAdministrationService, PriceAdministrationService>();
+        services.TryAddSingleton<IFruitAdministrationService, FruitAdministrationService>();
 
         return services;
     }

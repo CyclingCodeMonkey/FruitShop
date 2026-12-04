@@ -31,11 +31,13 @@ An unknown time zone stops the application at start-up.
 
 ### Seed data
 
-| Fruit  | Base price | Pricing method | Discount                          |
-|--------|-----------:|----------------|-----------------------------------|
-| Apple  |      $2.00 | Per kg         | None                              |
-| Banana |      $0.30 | Per item       | None                              |
-| Cherry |      $5.00 | Per kg         | 10% off when weight is 2kg or more |
+| Fruit               | Base price | Pricing method | Discount                              |
+|---------------------|-----------:|----------------|---------------------------------------|
+| Apple               |      $2.00 | Per kg         | None                                  |
+| Banana              |      $0.30 | Per item       | None                                  |
+| Orange              |      $4.99 | Per kg         | 9% off when weight is more than 3kg   |
+| Cherry              |      $5.00 | Per kg         | 10% off when weight is 2kg or more    |
+| Strawberry (punnet) |      $4.00 | Per item       | Multi-buy: every 2 punnets for $7.00  |
 
 All seed prices are open ended from 1 January 2026.
 
@@ -48,12 +50,15 @@ The menu:
 1. New order
 2. Change a fruit price
 3. View price history
-4. Quit
+4. Add a new fruit
+5. Quit
 Choose an option: 1
 
 1. Apple, $2.00 per kg
 2. Banana, $0.30 per item
 3. Cherry, $5.00 per kg
+4. Orange, $4.99 per kg
+5. Strawberry (punnet), $4.00 per item
 Fruit number, 'done' to finish or 'cancel': 1
 Weight in kg: 1.5
 Added 1.5 kg of Apple.
@@ -81,7 +86,29 @@ Cherry
 TOTAL                                                $16.05
 ```
 
-At any prompt `cancel` abandons the current order or price change.
+At any prompt `cancel` abandons the current order, price change or new fruit.
+
+### Adding a fruit
+
+Menu option 4 asks for:
+
+```text
+Choose an option: 4
+Name of the new fruit (or 'cancel'): Mango
+Price in AUD: 2.50
+1. per kg
+2. per item
+Pricing method number: 2
+Effective from (d/m/yyyy, Enter for today 03/12/2026):
+Add a quantity discount? (y/n): y
+Discount applies from this quantity (kg or items, inclusive): 3
+Percentage off: 10
+Mango: $2.50 per item from 03/12/2026, 10% off for quantities of 3 or more
+Save this fruit? (y/n): y
+Mango added.
+```
+
+A name that is already sold is reported straight away and asked again. A fruit with a future start date appears in the price menus at once, but can only be ordered from that date.
 
 ## Worked example: cherry season and banana storm
 
@@ -150,12 +177,12 @@ Origin.FruitShop.ConsoleApp  ──►  Origin.FruitShop.Infrastructure  ──�
 | Namespace (`Origin.FruitShop.`)        | Contents |
 |----------------------------------------|----------|
 | `Core.Common`                          | `Money`, `FruitShopException` and derived exceptions |
-| `Core.Catalogue`                       | `FruitDefinition`, `DiscountRuleDefinition`, `IFruitRepository` |
+| `Core.Catalogue`                       | `FruitDefinition`, `DiscountRuleDefinition`, `FruitName`, `IFruitRepository`, `IFruitWriter` |
 | `Core.Pricing`                         | `IPricingStrategy`, strategies, providers, `PricingStrategyFactory` |
-| `Core.Pricing.Discounts`               | `PricingStrategyDecorator`, `QuantityThresholdDiscountDecorator` |
+| `Core.Pricing.Discounts`               | `PricingStrategyDecorator`, `QuantityThresholdDiscountDecorator`, `MultiBuyDiscountDecorator` |
 | `Core.Pricing.Schedules`               | `FruitPrice`, `PriceSchedule`, price reader/writer, `PricingCalendar`, `ShopOptions` |
 | `Core.Orders`                          | `Order`, `OrderBuilder`, `OrderPricingService` |
-| `Core.Administration`                  | `PriceAdministrationService` |
+| `Core.Administration`                  | `PriceAdministrationService`, `FruitAdministrationService` |
 | `Core.DependencyInjection`             | `AddFruitShopCore` |
 | `Infrastructure.Persistence.InMemory`  | `InMemoryFruitRepository`, `InMemoryFruitPriceStore`, `SeedData` |
 | `Infrastructure.DependencyInjection`   | `AddFruitShopInMemoryPersistence` |
@@ -186,12 +213,14 @@ classDiagram
         #Inner IPricingStrategy
     }
     class QuantityThresholdDiscountDecorator
+    class MultiBuyDiscountDecorator
 
     IPricingStrategy <|.. PerKgPricingStrategy
     IPricingStrategy <|.. PerItemPricingStrategy
     IPricingStrategy <|.. PricingStrategyDecorator
     PricingStrategyDecorator o-- IPricingStrategy : wraps
     PricingStrategyDecorator <|-- QuantityThresholdDiscountDecorator
+    PricingStrategyDecorator <|-- MultiBuyDiscountDecorator
 
     class IPricingStrategyFactory {
         <<interface>>
@@ -242,11 +271,21 @@ classDiagram
     FruitDefinition o-- DiscountRuleDefinition
     IFruitPriceReader ..> PriceSchedule
 
+    class FruitAdministrationService
+    class IFruitWriter {
+        <<interface>>
+    }
+    FruitAdministrationService --> IFruitRepository
+    FruitAdministrationService --> IFruitWriter
+    FruitAdministrationService --> IFruitPriceWriter
+    FruitAdministrationService --> IPricingCalendar
+
     class InMemoryFruitPriceStore
     class InMemoryFruitRepository
     IFruitPriceReader <|.. InMemoryFruitPriceStore
     IFruitPriceWriter <|.. InMemoryFruitPriceStore
     IFruitRepository <|.. InMemoryFruitRepository
+    IFruitWriter <|.. InMemoryFruitRepository
 ```
 
 ## Design decisions
@@ -278,19 +317,23 @@ classDiagram
 
 `Money` translates arithmetic overflow into the domain exception in one place. No business maximum for price or quantity is imposed, because the brief does not define one (see future improvements).
 
+**Duplicate fruit names.** `FruitName` holds the one definition of "the same fruit": names are compared ignoring case and extra spaces, and a regular plural (`s`, `es` after o, s, x, z, ch or sh, and `y` to `ies`) counts as a duplicate. The console checks as soon as the name is typed, the service checks again, and the repository repeats the check inside its lock so two additions at once cannot both succeed.
+
+**Adding a fruit is two writes.** Everything is validated first, then the fruit is saved, then its first price. The second write ignores cancellation so the two are not separated. With a database they would share one transaction.
+
 **Past dates.** An order may carry an explicit past pricing date (for audit re-pricing). A price change may not start in the past.
 
 **Empty orders** price to a zero total rather than throwing: a total of nothing is a valid answer, and the caller decides whether an empty order makes sense.
 
 **Async and batch repository methods.** The interfaces are async and accept a `CancellationToken` so a database can be dropped in without changing callers. `GetByNamesAsync` and `GetSchedulesAsync` avoid one query per order line.
 
-**DI lifetimes.** Everything is a singleton. Services, providers, formatters and commands are stateless; the in-memory stores must be singletons because they *are* the data, and one `InMemoryFruitPriceStore` instance serves both reader and writer. `MenuSession` holds the single exit flag for the one console session. With a real database the repositories and the services that use them would become scoped. The container is built with `ValidateOnBuild` and `ValidateScopes`.
+**DI lifetimes.** Everything is a singleton. Services, providers, formatters and commands are stateless; the in-memory stores must be singletons because they *are* the data, and each store instance serves both its reading and writing interfaces. `MenuSession` holds the single exit flag for the one console session. With a real database the repositories and the services that use them would become scoped. The container is built with `ValidateOnBuild` and `ValidateScopes`.
 
 **Error handling.** Invalid user input is checked and re-prompted in the console without exceptions. Domain exceptions (all derived from `FruitShopException`) signal broken rules, and `MainMenu` turns them into friendly messages at the command boundary. Anything unexpected is logged and reported without ending the session.
 
 **In-memory storage.** It keeps the test focused on design. `PriceSchedule` is immutable and the store validates and appends inside one lock. To move to EF Core and SQL Server:
 
-- implement the same three interfaces in `Infrastructure`, loading rows and building `PriceSchedule` from them;
+- implement the same four interfaces in `Infrastructure`, loading rows and building `PriceSchedule` from them;
 - enforce the duplicate-start rule with a unique index on `(FruitId, EffectiveFrom)`, since an in-process lock does not span instances;
 - keep `FruitPrice` as the business-time history (when a price applies). SQL Server temporal tables record system time (when a row changed), which complements it for audit but does not replace it.
 
@@ -299,10 +342,10 @@ classDiagram
 | Pattern | Classes | Why, and the trade-off |
 |---------|---------|------------------------|
 | **Strategy** | `IPricingStrategy`, `PerKgPricingStrategy`, `PerItemPricingStrategy` | Each pricing model owns its calculation and quantity rules. More types than a `switch`, but a new model does not disturb existing ones. |
-| **Decorator** | `PricingStrategyDecorator`, `QuantityThresholdDiscountDecorator` | Discounts wrap any strategy and stack. Order matters: each discount applies to the running total. |
+| **Decorator** | `PricingStrategyDecorator`, `QuantityThresholdDiscountDecorator`, `MultiBuyDiscountDecorator` | Discounts wrap any strategy and stack. Order matters: each discount applies to the running total. |
 | **Factory** | `PricingStrategyFactory`, `IBasePricingStrategyProvider`, `IDiscountDecoratorProvider` | One place assembles the chain. Providers are indexed once and duplicates fail fast. |
-| **Repository** | `IFruitRepository`, `IFruitPriceReader`, `IFruitPriceWriter`, in-memory implementations | Core does not know where data lives. |
-| **Command** | `IMenuCommand`, `NewOrderCommand`, `ChangePriceCommand`, `ViewPriceHistoryCommand`, `QuitCommand`, `MainMenu` | A new menu option is a new class; the menu is unchanged. |
+| **Repository** | `IFruitRepository`, `IFruitWriter`, `IFruitPriceReader`, `IFruitPriceWriter`, in-memory implementations | Core does not know where data lives. |
+| **Command** | `IMenuCommand`, `NewOrderCommand`, `ChangePriceCommand`, `ViewPriceHistoryCommand`, `AddFruitCommand`, `QuitCommand`, `MainMenu` | A new menu option is a new class; the menu is unchanged. |
 | **Effectivity (temporal property)** | `FruitPrice`, `PriceSchedule`, `PricingCalendar` | Martin Fowler's pattern: a value that is true for a period. History is explicit and queryable. |
 | **Dependency Injection** | `AddFruitShopCore`, `AddFruitShopInMemoryPersistence`, `FruitShopHost` | Wiring in one place; everything is substitutable in tests. |
 
@@ -319,19 +362,16 @@ classDiagram
 | **Single Responsibility** | `Money` owns rounding; `PriceSchedule` owns date resolution; `PricingCalendar` owns time zones; `OrderPricingService` only orchestrates; formatters format and `IConsoleIo` does IO; `OrderBuilder` owns line merging. |
 | **Open/Closed** | The factory takes providers by injection; `MainMenu` takes commands by injection. |
 | **Liskov Substitution** | Decorated strategies reject the same quantities, never go negative and never discount more than the subtotal. `PricingStrategyContractTests` runs the same assertions against all three. |
-| **Interface Segregation** | `IFruitPriceReader` and `IFruitPriceWriter` are separate; order pricing cannot write prices. |
+| **Interface Segregation** | Reading and writing are separate interfaces for both fruit and prices; order pricing cannot write either. |
 | **Dependency Inversion** | Core defines the interfaces; Infrastructure implements them; services depend on `TimeProvider`, not the system clock. |
 
 ## Extension guide
 
-### Add a new fruit (data only, no logic change)
+### Add a new fruit (no code change)
 
-1. Add a `FruitDefinition` row to `SeedData.Fruit`.
-2. Add a `FruitPrice` entry for it to `SeedData.Prices`.
+Use menu option 4. No code change or rebuild is needed. Because the store is in memory, a fruit added this way is lost when the application exits.
 
-It appears in the menus automatically, and no pricing, ordering or console code changes.
-
-Be aware that because the store is in memory, the seed data is itself a C# file: you edit two lists there and rebuild. `InMemoryFruitRepositoryTests` also asserts the exact seed list, so update it too. With a database behind the repository interfaces this would be two inserts and no rebuild.
+To make a fruit part of the starting catalogue, add a `FruitDefinition` row to `SeedData.Fruit` and a `FruitPrice` entry to `SeedData.Prices`, then rebuild. `InMemoryFruitRepositoryTests` asserts the exact seed list, so update it too.
 
 ### Change a price for a season or a shortage (data only)
 
@@ -394,13 +434,13 @@ public interface IOrderDiscount
 2. Register it in `FruitShopHost.AddFruitShopConsole`:
    `services.TryAddEnumerable(ServiceDescriptor.Singleton<IMenuCommand, StockTakeCommand>());`
 
-`MainMenu` is not edited. (`QuitCommand` uses key 4; renumber it if you want Quit to stay last.)
+`MainMenu` is not edited. (`QuitCommand` uses key 5; renumber it if you want Quit to stay last.)
 
 ## Testing
 
 xUnit with its built-in `Assert`, NSubstitute for fakes and `FakeTimeProvider` for time. Tests use Arrange, Act, Assert and are named `MethodName_Scenario_ExpectedResult`.
 
-- **Unit tests** for `Money`, each strategy, the decorator (including 1.99kg, exactly 2kg, 2.5kg, exclusive rules and stacking), the factory, `PriceSchedule`, `PricingCalendar`, `OrderBuilder` and both application services.
+- **Unit tests** for `Money`, each strategy, the decorator (including 1.99kg, exactly 2kg, 2.5kg, exclusive rules and stacking), the factory, `PriceSchedule`, `PricingCalendar`, `OrderBuilder`, `FruitName` and the application services.
 - **Contract tests**: `PricingStrategyContractTests` is run against per kg, per item and a decorated strategy.
 - **Scenario tests** for the cherry season and banana storm, dated exactly as described above.
 - **Boundary and safety tests**: prices at, below and just above zero (free is allowed, negative is not); totals never negative; numbers beyond the `double` and `decimal` limits typed into the running console; and overflow in `Money`, strategies, discounts, order merging and grand totals.
@@ -436,7 +476,8 @@ xUnit with its built-in `Assert`, NSubstitute for fakes and `FakeTimeProvider` f
 ### Quantities and discounts
 
 - Quantities must be greater than zero. Items are sold in whole numbers; weights are in kilograms and may be fractional. There is no minimum or maximum.
-- **The quantity-based bulk discount includes its limit**: cherries get 10% off at exactly 2kg or more. The brief's "more than 2kg" is read this way.
+- **The quantity-based bulk discount includes its limit**: cherries get 10% off at exactly 2kg or more. The brief's "more than 2kg" is read this way. The exception is the orange discount in the seed data, which applies only above 3kg.
+- **Strawberry punnets are a multi-buy**: every complete pair costs $7.00 and a left-over punnet costs the unit price, so 1 is $4.00, 2 are $7.00, 3 are $11.00 and 4 are $14.00. The pair price stays at $7.00 if the punnet price changes, the offer never charges more than the unit price would, and it applies only while strawberries are priced per item.
 - The threshold is compared with the quantity in whatever unit is in effect. If cherries were changed to per item pricing, 2 items or more would qualify.
 - Repeated entries for the same fruit in one order are combined first, so the threshold applies to the combined quantity.
 - Where a fruit has several discounts, each applies to the total left after the one before it.
@@ -445,15 +486,20 @@ xUnit with its built-in `Assert`, NSubstitute for fakes and `FakeTimeProvider` f
 ### Orders and operation
 
 - One order is priced on one date. The console prices orders as at today.
-- Fruit names are unique, ignoring case.
+- Every fruit list in the console is sorted by name in ascending alphabetical order, ignoring case, however the fruit was added. A fruit's menu number can therefore change when another fruit is added. Receipt lines stay in the order the fruit were ordered.
+- Fruit names are unique, ignoring case, extra spaces and regular plurals, and a new name must contain at least 2 letters (digits, spaces and punctuation are allowed but do not count).
+- A new fruit is added with one open-ended price (recorded with the reason "New fruit added") and at most one quantity discount, whose limit is inclusive. The discount quantity and percentage have at most two decimal places, and the percentage is no more than 100.
 - A single shop and a single user at one console, with no login or permissions.
 - Stock levels, payments and customers are not tracked.
 - Data is held in memory and is lost when the application exits.
 
 ## Limitations
 
-- The cherry threshold discount is the only discount provided. Other bulk offers (for example "$5 off every 10kg") and loyalty pricing are intentionally not implemented; see the extension guide.
+- The only discounts are quantity thresholds (cherries and oranges) and the strawberry multi-buy. Other bulk offers (for example "$5 off every 10kg") and loyalty pricing are intentionally not implemented; see the extension guide.
+- A multi-buy can only be set up in the seed data; the console can neither add one nor change the bundle price.
 - Selecting a fruit by number is a deliberately simple design. It suits a short list, but will become cumbersome when there is a large selection to choose from.
+- The plural check is a simple English rule. It misses irregular plurals ("Leaf" and "Leaves") and does not catch spelling variations or synonyms.
+- A fruit cannot be renamed or removed, and its discount can only be set when it is added.
 
 ## Possible future improvements
 
@@ -464,4 +510,5 @@ xUnit with its built-in `Assert`, NSubstitute for fakes and `FakeTimeProvider` f
 - Quoting an order for a chosen future date from the console.
 - Business limits on price and quantity (and a minimum sale weight), to catch typing errors before they are saved.
 - Multi-currency.
+- Renaming and retiring fruit, and changing discounts after a fruit is added.
 - Easier fruit selection for a large range, for example searching by name, grouping by category or paging the list.

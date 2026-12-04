@@ -9,4 +9,7 @@ public enum DiscountType
 {
     /// <summary>A percentage off when the quantity reaches a threshold.</summary>
     QuantityThreshold,
+
+    /// <summary>A fixed price for every complete bundle of items, for example 2 for $7.00.</summary>
+    MultiBuy,
 }

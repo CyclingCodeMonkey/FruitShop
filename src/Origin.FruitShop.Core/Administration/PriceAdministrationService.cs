@@ -64,28 +64,14 @@ internal sealed partial class PriceAdministrationService : IPriceAdministrationS
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(request.FruitName);
 
-        if (request.NewPrice < 0m)
-        {
-            throw new InvalidPriceChangeException("The new price cannot be negative.");
-        }
-
-        // A fraction of a cent would be stored but displayed rounded, so the shelf price would not match the charge.
-        var price = new Money(request.NewPrice);
-        if (price != price.RoundToCents())
-        {
-            throw new InvalidPriceChangeException("The new price must be in whole cents.");
-        }
+        PriceRules.ValidateAmount(request.NewPrice);
 
         if (string.IsNullOrWhiteSpace(request.Reason))
         {
             throw new InvalidPriceChangeException("A reason is required so the change can be audited.");
         }
 
-        if (effectiveFrom < today)
-        {
-            throw new InvalidPriceChangeException(
-                $"A price cannot start in the past ({effectiveFrom:yyyy-MM-dd}); today is {today:yyyy-MM-dd}.");
-        }
+        PriceRules.ValidateStartDate(effectiveFrom, today);
 
         if (request.EffectiveTo is { } effectiveTo && effectiveTo <= effectiveFrom)
         {
