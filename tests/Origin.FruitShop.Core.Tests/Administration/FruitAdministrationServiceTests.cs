@@ -240,7 +240,7 @@ public sealed class FruitAdministrationServiceTests
         var service = CreateService();
 
         // Act
-        var fruit = await service.AddFruitAsync(Request(discount: new NewFruitDiscount(3m, 15m)));
+        var fruit = await service.AddFruitAsync(Request(discount: new NewPercentageDiscount(3m, 15m)));
 
         // Assert
         Assert.Equal(
@@ -262,7 +262,7 @@ public sealed class FruitAdministrationServiceTests
         var service = CreateService();
 
         // Act
-        var fruit = await service.AddFruitAsync(Request(discount: new NewFruitDiscount(threshold, percentageOff)));
+        var fruit = await service.AddFruitAsync(Request(discount: new NewPercentageDiscount(threshold, percentageOff)));
 
         // Assert
         Assert.Single(fruit.DiscountRules);
@@ -287,11 +287,100 @@ public sealed class FruitAdministrationServiceTests
         var service = CreateService();
 
         // Act
-        var act = () => service.AddFruitAsync(Request(discount: new NewFruitDiscount(threshold, percentageOff)));
+        var act = () => service.AddFruitAsync(Request(discount: new NewPercentageDiscount(threshold, percentageOff)));
 
         // Assert
         await Assert.ThrowsAsync<InvalidFruitException>(act);
         await _fruitWriter.DidNotReceive().AddAsync(Arg.Any<FruitDefinition>(), Arg.Any<CancellationToken>());
+    }
+
+    public static TheoryData<int, decimal> AcceptableMultiBuys => new()
+    {
+        { 2, 4.99m },
+        { 3, 7.00m },
+        { 2, 0m },
+    };
+
+    [Theory]
+    [MemberData(nameof(AcceptableMultiBuys))]
+    public async Task AddFruitAsync_MultiBuyThatSaves_AttachesMultiBuyRule(int bundleSize, decimal bundlePrice)
+    {
+        // Arrange
+        var service = CreateService();
+
+        // Act
+        var fruit = await service.AddFruitAsync(Request(discount: new NewMultiBuyDiscount(bundleSize, bundlePrice)));
+
+        // Assert
+        Assert.Equal(DiscountRuleDefinition.MultiBuy(bundleSize, bundlePrice), Assert.Single(fruit.DiscountRules));
+    }
+
+    public static TheoryData<int, decimal> UnacceptableMultiBuys => new()
+    {
+        { 1, 1.00m },
+        { 0, 1.00m },
+        { -2, 1.00m },
+        { 2, -0.01m },
+        { 2, 4.999m },
+        { 2, 5.00m },
+        { 2, 5.01m },
+        { 3, 9.00m },
+    };
+
+    [Theory]
+    [MemberData(nameof(UnacceptableMultiBuys))]
+    public async Task AddFruitAsync_UnacceptableMultiBuy_ThrowsAndWritesNothing(int bundleSize, decimal bundlePrice)
+    {
+        // Arrange
+        var service = CreateService();
+
+        // Act
+        var act = () => service.AddFruitAsync(Request(discount: new NewMultiBuyDiscount(bundleSize, bundlePrice)));
+
+        // Assert
+        await Assert.ThrowsAsync<InvalidFruitException>(act);
+        await _fruitWriter.DidNotReceive().AddAsync(Arg.Any<FruitDefinition>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AddFruitAsync_MultiBuyOnPerKgFruit_ThrowsInvalidFruit()
+    {
+        // Arrange
+        var service = CreateService();
+        var request = new NewFruitRequest("Mango", 2.50m, PricingMethod.PerKg, null, new NewMultiBuyDiscount(2, 4.00m));
+
+        // Act
+        var act = () => service.AddFruitAsync(request);
+
+        // Assert
+        await Assert.ThrowsAsync<InvalidFruitException>(act);
+    }
+
+    [Fact]
+    public async Task AddFruitAsync_MultiBuyOnFreeFruit_ThrowsBecauseNothingCanBeSaved()
+    {
+        // Arrange
+        var service = CreateService();
+
+        // Act
+        var act = () => service.AddFruitAsync(Request(price: 0m, discount: new NewMultiBuyDiscount(2, 0m)));
+
+        // Assert
+        await Assert.ThrowsAsync<InvalidFruitException>(act);
+    }
+
+    [Fact]
+    public async Task AddFruitAsync_MultiBuyOnEnormousPrice_ThrowsAmountTooLarge()
+    {
+        // Arrange
+        var service = CreateService();
+        var request = Request(price: 79_228_162_514_264_337_593_543_950_335m, discount: new NewMultiBuyDiscount(2, 1m));
+
+        // Act
+        var act = () => service.AddFruitAsync(request);
+
+        // Assert
+        await Assert.ThrowsAsync<AmountTooLargeException>(act);
     }
 
     [Fact]

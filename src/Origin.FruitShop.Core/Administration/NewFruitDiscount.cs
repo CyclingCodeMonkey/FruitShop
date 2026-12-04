@@ -1,6 +1,13 @@
 namespace Origin.FruitShop.Core.Administration;
 
-/// <summary>An optional quantity discount for a new fruit. The threshold is always inclusive.</summary>
-/// <param name="Threshold">The quantity (kg or items) at which the discount starts to apply.</param>
-/// <param name="PercentageOff">The percentage discount, where 10 means 10% off.</param>
-public sealed record NewFruitDiscount(decimal Threshold, decimal PercentageOff);
+/// <summary>
+/// An optional discount for a new fruit. A fruit is added with at most one, either a
+/// <see cref="NewPercentageDiscount"/> or a <see cref="NewMultiBuyDiscount"/>.
+/// </summary>
+public abstract record NewFruitDiscount
+{
+    // Only the discounts declared in this assembly exist, so the service can handle every one.
+    private protected NewFruitDiscount()
+    {
+    }
+}

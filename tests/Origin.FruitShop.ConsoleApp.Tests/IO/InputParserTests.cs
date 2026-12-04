@@ -222,6 +222,26 @@ public sealed class InputParserTests
         Assert.Equal(expected, parsed);
     }
 
+    [Theory]
+    [InlineData("2", true)]
+    [InlineData("12", true)]
+    [InlineData("1", false)]
+    [InlineData("0", false)]
+    [InlineData("-2", false)]
+    [InlineData("2.5", false)]
+    [InlineData("99999999999999999999", false)]
+    public void TryParseBundleSize_Input_AcceptsWholeNumbersOfTwoOrMore(string input, bool expected)
+    {
+        // Arrange
+        var typed = input;
+
+        // Act
+        var parsed = InputParser.TryParseBundleSize(typed, out _);
+
+        // Assert
+        Assert.Equal(expected, parsed);
+    }
+
     [Fact]
     public void TryParsePrice_OneCent_IsAccepted()
     {

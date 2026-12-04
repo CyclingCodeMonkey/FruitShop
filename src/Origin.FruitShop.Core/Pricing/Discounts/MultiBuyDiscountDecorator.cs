@@ -9,15 +9,13 @@ namespace Origin.FruitShop.Core.Pricing.Discounts;
 /// </summary>
 internal sealed class MultiBuyDiscountDecorator : PricingStrategyDecorator
 {
-    private const decimal SmallestBundle = 2m;
-
     private readonly DiscountRuleDefinition _rule;
 
     public MultiBuyDiscountDecorator(IPricingStrategy inner, DiscountRuleDefinition rule)
         : base(inner)
     {
         ArgumentNullException.ThrowIfNull(rule);
-        ArgumentOutOfRangeException.ThrowIfLessThan(rule.Threshold, SmallestBundle);
+        ArgumentOutOfRangeException.ThrowIfLessThan(rule.Threshold, DiscountRuleDefinition.MinimumBundleSize);
         ArgumentOutOfRangeException.ThrowIfNotEqual(rule.Threshold, decimal.Truncate(rule.Threshold));
         ArgumentOutOfRangeException.ThrowIfLessThan(rule.BundlePrice, 0m);
 

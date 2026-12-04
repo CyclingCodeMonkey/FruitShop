@@ -35,6 +35,9 @@ internal static class InputParser
             && value <= DiscountRuleDefinition.MaximumPercentageOff
             && HasDiscountPrecision(value);
 
+    public static bool TryParseBundleSize(string input, out int value) =>
+        int.TryParse(input, NumberStyles.None, _culture, out value) && value >= DiscountRuleDefinition.MinimumBundleSize;
+
     private static bool HasDiscountPrecision(decimal value) =>
         decimal.Round(value, DiscountRuleDefinition.MaximumDecimalPlaces) == value;
 

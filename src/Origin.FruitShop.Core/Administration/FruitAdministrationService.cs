@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Origin.FruitShop.Core.Catalogue;
 using Origin.FruitShop.Core.Common;
@@ -43,9 +44,9 @@ internal sealed partial class FruitAdministrationService : IFruitAdministrationS
         var today = _calendar.GetPricingDate();
         var effectiveFrom = request.EffectiveFrom ?? today;
         var name = ValidateName(request.Name);
-        var rules = CreateDiscountRules(request.Discount);
         PriceRules.ValidateAmount(request.Price);
         PriceRules.ValidateStartDate(effectiveFrom, today);
+        var rules = CreateDiscountRules(request);
 
         await EnsureNotAlreadySoldAsync(name, cancellationToken).ConfigureAwait(false);
 
@@ -71,13 +72,17 @@ internal sealed partial class FruitAdministrationService : IFruitAdministrationS
             : throw new InvalidFruitException($"A fruit name must contain at least {FruitName.MinimumLetters} letters.");
     }
 
-    private static IReadOnlyList<DiscountRuleDefinition> CreateDiscountRules(NewFruitDiscount? discount)
-    {
-        if (discount is null)
+    private static IReadOnlyList<DiscountRuleDefinition> CreateDiscountRules(NewFruitRequest request) =>
+        request.Discount switch
         {
-            return [];
-        }
+            null => [],
+            NewPercentageDiscount percentage => [CreatePercentageRule(percentage)],
+            NewMultiBuyDiscount multiBuy => [CreateMultiBuyRule(multiBuy, request)],
+            _ => throw new UnreachableException(),
+        };
 
+    private static DiscountRuleDefinition CreatePercentageRule(NewPercentageDiscount discount)
+    {
         if (discount.Threshold <= 0m || !HasAllowedDecimalPlaces(discount.Threshold))
         {
             throw new InvalidFruitException("The discount quantity must be above zero, with no more than two decimal places.");
@@ -91,7 +96,34 @@ internal sealed partial class FruitAdministrationService : IFruitAdministrationS
                 "The discount percentage must be above zero and no more than 100, with no more than two decimal places.");
         }
 
-        return [new DiscountRuleDefinition(DiscountType.QuantityThreshold, discount.Threshold, discount.PercentageOff, Inclusive: true)];
+        return new DiscountRuleDefinition(DiscountType.QuantityThreshold, discount.Threshold, discount.PercentageOff, Inclusive: true);
+    }
+
+    private static DiscountRuleDefinition CreateMultiBuyRule(NewMultiBuyDiscount discount, NewFruitRequest request)
+    {
+        if (request.PricingMethod != Pricing.PricingMethod.PerItem)
+        {
+            throw new InvalidFruitException("A multi-buy is only available for fruit priced per item.");
+        }
+
+        if (discount.BundleSize < DiscountRuleDefinition.MinimumBundleSize)
+        {
+            throw new InvalidFruitException($"A bundle must hold at least {DiscountRuleDefinition.MinimumBundleSize} items.");
+        }
+
+        if (discount.BundlePrice < 0m || !HasAllowedDecimalPlaces(discount.BundlePrice))
+        {
+            throw new InvalidFruitException("The bundle price must be zero or more, with no more than two decimal places.");
+        }
+
+        var boughtSingly = new Money(request.Price) * discount.BundleSize;
+        if (new Money(discount.BundlePrice) >= boughtSingly)
+        {
+            throw new InvalidFruitException(
+                $"The bundle price must be less than {boughtSingly}, the cost of buying {discount.BundleSize} singly.");
+        }
+
+        return DiscountRuleDefinition.MultiBuy(discount.BundleSize, discount.BundlePrice);
     }
 
     private static bool HasAllowedDecimalPlaces(decimal value) =>

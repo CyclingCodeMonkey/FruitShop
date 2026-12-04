@@ -100,13 +100,27 @@ Price in AUD: 2.50
 2. per item
 Pricing method number: 2
 Effective from (d/m/yyyy, Enter for today 03/12/2026):
-Add a quantity discount? (y/n): y
+Add a discount? (y/n): y
+1. Percentage off
+2. Multi-buy
+Discount type number: 1
 Discount applies from this quantity (kg or items, inclusive): 3
 Percentage off: 10
 Mango: $2.50 per item from 03/12/2026, 10% off for quantities of 3 or more
 Save this fruit? (y/n): y
 Mango added.
 ```
+
+A multi-buy is offered only for a fruit priced per item (and not free). It asks for the number of items in a bundle and the bundle price, which must be less than buying them singly:
+
+```text
+Discount type number: 2
+Number of items in a bundle: 2
+Price for the bundle in AUD: 4.00
+Mango: $2.50 per item from 03/12/2026, 2 for $4.00
+```
+
+For other fruit the discount type is not asked, and the percentage questions follow directly.
 
 A name that is already sold is reported straight away and asked again. A fruit with a future start date appears in the price menus at once, but can only be ordered from that date.
 
@@ -488,7 +502,9 @@ xUnit with its built-in `Assert`, NSubstitute for fakes and `FakeTimeProvider` f
 - One order is priced on one date. The console prices orders as at today.
 - Every fruit list in the console is sorted by name in ascending alphabetical order, ignoring case, however the fruit was added. A fruit's menu number can therefore change when another fruit is added. Receipt lines stay in the order the fruit were ordered.
 - Fruit names are unique, ignoring case, extra spaces and regular plurals, and a new name must contain at least 2 letters (digits, spaces and punctuation are allowed but do not count).
-- A new fruit is added with one open-ended price (recorded with the reason "New fruit added") and at most one quantity discount, whose limit is inclusive. The discount quantity and percentage have at most two decimal places, and the percentage is no more than 100.
+- A new fruit is added with one open-ended price (recorded with the reason "New fruit added") and at most one discount: either a percentage off or a multi-buy.
+- A percentage discount's limit is inclusive. Its quantity and percentage have at most two decimal places, and the percentage is no more than 100.
+- A multi-buy added from the console is only for fruit priced per item, holds at least 2 items, and must cost less than buying them singly at the first price. The rule is checked only when the fruit is added: after a later price change the offer applies only while it still saves money.
 - A single shop and a single user at one console, with no login or permissions.
 - Stock levels, payments and customers are not tracked.
 - Data is held in memory and is lost when the application exits.
@@ -496,10 +512,10 @@ xUnit with its built-in `Assert`, NSubstitute for fakes and `FakeTimeProvider` f
 ## Limitations
 
 - The only discounts are quantity thresholds (cherries and oranges) and the strawberry multi-buy. Other bulk offers (for example "$5 off every 10kg") and loyalty pricing are intentionally not implemented; see the extension guide.
-- A multi-buy can only be set up in the seed data; the console can neither add one nor change the bundle price.
+- Discounts can only be set when a fruit is added: the console cannot add one to an existing fruit or change a bundle price.
 - Selecting a fruit by number is a deliberately simple design. It suits a short list, but will become cumbersome when there is a large selection to choose from.
 - The plural check is a simple English rule. It misses irregular plurals ("Leaf" and "Leaves") and does not catch spelling variations or synonyms.
-- A fruit cannot be renamed or removed, and its discount can only be set when it is added.
+- A fruit cannot be renamed or removed.
 
 ## Possible future improvements
 

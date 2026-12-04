@@ -13,6 +13,9 @@ public sealed record DiscountRuleDefinition(DiscountType Type, decimal Threshold
     /// <summary>The decimal places allowed in a newly entered threshold or percentage, matching what a receipt shows.</summary>
     public const int MaximumDecimalPlaces = 2;
 
+    /// <summary>The fewest items that make a bundle.</summary>
+    public const int MinimumBundleSize = 2;
+
     /// <summary>Gets the price of one complete bundle. Used only by <see cref="DiscountType.MultiBuy"/> rules.</summary>
     public decimal BundlePrice { get; init; }
 
