@@ -265,7 +265,7 @@ classDiagram
 
 **The business day is Sydney's.** `PricingCalendar` takes the current instant (UTC) from `TimeProvider` and converts it to a `DateOnly` in the shop time zone, including daylight saving. 13:30 UTC on 8 December 2026 is already 9 December in Sydney. Nothing reads `DateTime.Now`.
 
-**Prices are above zero, totals are zero or more.** A unit price must be greater than $0.00 and in whole cents, so $0, negative prices and values such as 3.999 are rejected, and the displayed price always matches the charged price. A discount is capped at the running total, so no line or order total can go below $0.00. A total can be exactly $0.00: an empty order, a 100% discount, or a weight so small it rounds to nothing (there is no minimum sale weight).
+**Prices and totals are zero or more.** A unit price must be $0.00 or greater and in whole cents, so negative prices and values such as 3.999 are rejected, and the displayed price always matches the charged price. A discount is capped at the running total, so no line or order total can go below $0.00. A total can be exactly $0.00: a free fruit, an empty order, a 100% discount, or a weight so small it rounds to nothing (there is no minimum sale weight).
 
 **Very large numbers fail safely.** Amounts and quantities are `decimal`, whose limit (about 7.9 × 10^28) is far below that of `double` but exact for money.
 
@@ -403,20 +403,57 @@ xUnit with its built-in `Assert`, NSubstitute for fakes and `FakeTimeProvider` f
 - **Unit tests** for `Money`, each strategy, the decorator (including 1.99kg, exactly 2kg, 2.5kg, exclusive rules and stacking), the factory, `PriceSchedule`, `PricingCalendar`, `OrderBuilder` and both application services.
 - **Contract tests**: `PricingStrategyContractTests` is run against per kg, per item and a decorated strategy.
 - **Scenario tests** for the cherry season and banana storm, dated exactly as described above.
-- **Boundary and safety tests**: prices at, below and just above zero; totals never negative; numbers beyond the `double` and `decimal` limits typed into the running console; and overflow in `Money`, strategies, discounts, order merging and grand totals.
+- **Boundary and safety tests**: prices at, below and just above zero (free is allowed, negative is not); totals never negative; numbers beyond the `double` and `decimal` limits typed into the running console; and overflow in `Money`, strategies, discounts, order merging and grand totals.
 - **Decimal test data** is supplied through `TheoryData<...>` with `[MemberData]`, since `decimal` cannot be used in `[InlineData]`.
 - **Deterministic time**: nothing depends on the real clock, so the Sydney midnight boundary is tested precisely.
 - **Repository tests** include concurrent writes.
 - **Console tests** drive the real services with a scripted `IConsoleIo`.
 - **A composition test** builds the real host with container validation on and resolves the main services.
 
-## Assumptions and limitations
+## Assumptions
 
-- AUD only; multi-currency is out of scope.
-- "More than 2kg" is treated as "2kg or more".
+### Locale, currency and time
+
+- **Australian English culture (`en-AU`)** is used to format and read numbers, money and dates. It is fixed and does not follow the machine's regional settings.
+- **Australian dollars only.** There is no currency conversion or choice of currency.
+- **Effectivity dates use an Australian time zone**, `Australia/Sydney` by default, including daylight saving. It can be overridden (for example `Australia/Perth`); the application accepts any time zone the machine recognises and does not check that it is Australian.
+- **Prices change by whole days.** There are no time-of-day price changes. The start date is inclusive and the end date is exclusive.
+- Dates are typed as `d/m/yyyy` or `yyyy-MM-dd`. Numbers are typed with a decimal point and no thousands separators; a price may start with `$`.
+
+### Messages
+
+- **Messages are hard coded** in the classes that use them, in English. They are not loaded from a database, resource file or other central file, so changing or translating one means a code change.
+
+### Prices
+
+- **Prices are never negative**: $0.00 (free) or greater.
+- **Prices have at most two decimal places.** A fraction of a cent is rejected rather than rounded.
+- No maximum price is enforced.
+- No tax is calculated: the price entered is the price charged.
+- A price change starts today or later. Where entries overlap, the one with the latest start date applies.
+- Price history is only added to, never edited or deleted, and a fruit cannot have two entries with the same start date. A mistake saved to start today, including an accidental $0.00, cannot be replaced by another entry starting today.
+
+### Quantities and discounts
+
+- Quantities must be greater than zero. Items are sold in whole numbers; weights are in kilograms and may be fractional. There is no minimum or maximum.
+- **The quantity-based bulk discount includes its limit**: cherries get 10% off at exactly 2kg or more. The brief's "more than 2kg" is read this way.
+- The threshold is compared with the quantity in whatever unit is in effect. If cherries were changed to per item pricing, 2 items or more would qualify.
+- Repeated entries for the same fruit in one order are combined first, so the threshold applies to the combined quantity.
+- Where a fruit has several discounts, each applies to the total left after the one before it.
+- Money is rounded to the nearest cent, with halves rounded away from zero. Each discount and each line is rounded, and the order total is the sum of the rounded lines.
+
+### Orders and operation
+
+- One order is priced on one date. The console prices orders as at today.
 - Fruit names are unique, ignoring case.
-- Data is lost when the application exits.
-- Bulk and loyalty discounts are intentionally not implemented; see the extension guide.
+- A single shop and a single user at one console, with no login or permissions.
+- Stock levels, payments and customers are not tracked.
+- Data is held in memory and is lost when the application exits.
+
+## Limitations
+
+- The cherry threshold discount is the only discount provided. Other bulk offers (for example "$5 off every 10kg") and loyalty pricing are intentionally not implemented; see the extension guide.
+- Selecting a fruit by number is a deliberately simple design. It suits a short list, but will become cumbersome when there is a large selection to choose from.
 
 ## Possible future improvements
 
@@ -427,3 +464,4 @@ xUnit with its built-in `Assert`, NSubstitute for fakes and `FakeTimeProvider` f
 - Quoting an order for a chosen future date from the console.
 - Business limits on price and quantity (and a minimum sale weight), to catch typing errors before they are saved.
 - Multi-currency.
+- Easier fruit selection for a large range, for example searching by name, grouping by category or paging the list.
