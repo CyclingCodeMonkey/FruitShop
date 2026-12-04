@@ -20,12 +20,19 @@ public static class SeedData
     /// <summary>Identifier of the cherry.</summary>
     public const string CherryId = "cherry";
 
+    /// <summary>Identifier of the orange.</summary>
+    public const string OrangeId = "orange";
+
     private const string BaselineReason = "Baseline price";
     private const decimal CherryDiscountThresholdKg = 2m;
     private const decimal CherryDiscountPercentage = 10m;
 
+    private const decimal OrangeDiscountThresholdKg = 3m;
+    private const decimal OrangeDiscountPercentage = 9m;
+
     // The brief says "more than 2kg", which is read here as "2kg or more" (inclusive); see the README.
     private const bool CherryDiscountInclusive = true;
+    private const bool OrangeDiscountInclusive = false;
 
     private static readonly DateOnly _baselineStart = new(2026, 1, 1);
 
@@ -34,8 +41,11 @@ public static class SeedData
     [
         new FruitDefinition(AppleId, "Apple"),
         new FruitDefinition(BananaId, "Banana"),
-        new FruitDefinition(
-            CherryId,
+        new  FruitDefinition(OrangeId, "Orange",
+        [new DiscountRuleDefinition( DiscountType.QuantityThreshold,
+                OrangeDiscountThresholdKg,
+                OrangeDiscountPercentage, OrangeDiscountInclusive)]),
+        new  FruitDefinition(CherryId,
             "Cherry",
             [new DiscountRuleDefinition(
                 DiscountType.QuantityThreshold,
@@ -50,5 +60,6 @@ public static class SeedData
         new FruitPrice(AppleId, _baselineStart, null, new Money(2.00m), PricingMethod.PerKg, BaselineReason),
         new FruitPrice(BananaId, _baselineStart, null, new Money(0.30m), PricingMethod.PerItem, BaselineReason),
         new FruitPrice(CherryId, _baselineStart, null, new Money(5.00m), PricingMethod.PerKg, BaselineReason),
+        new FruitPrice(OrangeId, _baselineStart, null, new Money(4.99m), PricingMethod.PerKg, BaselineReason)
     ];
 }
