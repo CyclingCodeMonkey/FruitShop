@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Origin.FruitShop.Core/Origin.FruitShop.Core.csproj" />
+    <Project Path="src/Origin.FruitShop.Infrastructure/Origin.FruitShop.Infrastructure.csproj" />
+    <Project Path="src/Origin.FruitShop.ConsoleApp/Origin.FruitShop.ConsoleApp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Origin.FruitShop.Core.Tests/Origin.FruitShop.Core.Tests.csproj" />
+    <Project Path="tests/Origin.FruitShop.Infrastructure.Tests/Origin.FruitShop.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Origin.FruitShop.ConsoleApp.Tests/Origin.FruitShop.ConsoleApp.Tests.csproj" />
+  </Folder>
+</Solution>
